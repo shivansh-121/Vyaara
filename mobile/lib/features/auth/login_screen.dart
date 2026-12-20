@@ -20,7 +20,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _submitting = false;
+  bool _obscurePassword = true;
+  bool _appeared = false;
   String? _error;
+
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _appeared = true);
+    });
+  }
 
   @override
   void dispose() {
@@ -213,7 +225,14 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
+          child: AnimatedSlide(
+            offset: _appeared ? Offset.zero : const Offset(0, 0.04),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: _appeared ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 350),
+              child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,14 +282,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _emailCtrl,
                             keyboardType: TextInputType.emailAddress,
-                            decoration: InputDecoration(labelText: l.tr('emailAddress')),
-                            validator: (v) => v == null || !v.contains('@') ? l.tr('validEmailRequired') : null,
+                            decoration: InputDecoration(
+                              labelText: l.tr('emailAddress'),
+                              prefixIcon: const Icon(Icons.email_outlined, size: 18),
+                            ),
+                            validator: (v) => v == null || !_emailRegex.hasMatch(v.trim()) ? l.tr('validEmailRequired') : null,
                           ),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _passCtrl,
-                            obscureText: true,
-                            decoration: InputDecoration(labelText: l.tr('password')),
+                            obscureText: _obscurePassword,
+                            decoration: InputDecoration(
+                              labelText: l.tr('password'),
+                              prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                              ),
+                            ),
                             validator: (v) => v == null || v.length < 8 ? l.tr('min8Chars') : null,
                           ),
                           const SizedBox(height: 18),
@@ -279,7 +308,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            child: Text(_submitting ? l.tr('signingIn') : l.tr('signIn')),
+                            child: _submitting
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : Text(l.tr('signIn')),
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -320,6 +355,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   }).toList(),
                 ),
               ],
+            ),
+          ),
             ),
           ),
         ),
