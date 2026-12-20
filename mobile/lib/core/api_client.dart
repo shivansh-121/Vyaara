@@ -118,6 +118,18 @@ class ApiClient {
 
   static ApiException parseError(Object error) {
     if (error is DioException) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        return ApiException(
+          'Unable to reach the server (connection timed out). Please check your internet connection or server address.',
+        );
+      }
+      if (error.type == DioExceptionType.connectionError) {
+        return ApiException(
+          'Cannot connect to the server. Please verify the server is running and your API URL is correct.',
+        );
+      }
       final status = error.response?.statusCode;
       final detail = error.response?.data?['detail'];
       if (detail is String) return ApiException(detail, statusCode: status);
@@ -129,7 +141,7 @@ class ApiClient {
         }
         return ApiException(msg, statusCode: status);
       }
-      return ApiException(error.message ?? 'Network error', statusCode: status);
+      return ApiException('Something went wrong. Please try again.', statusCode: status);
     }
     return ApiException(error.toString());
   }

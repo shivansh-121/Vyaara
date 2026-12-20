@@ -9,13 +9,13 @@ class AppTheme {
   static const Color slate50 = Color(0xFFF8FAFC);
 
   // Dark / Night palette
-  static const Color nightBg = Color(0xFF0B1120);
+  static const Color nightBg = Color(0xFF090D16);
   static const Color nightSurface = Color(0xFF111827);
-  static const Color nightCard = Color(0xFF1E293B);
-  static const Color nightBorder = Color(0xFF334155);
+  static const Color nightCard = Color(0xFF161F30);
+  static const Color nightBorder = Color(0xFF263244);
   static const Color nightMutedText = Color(0xFF94A3B8);
-  static const Color nightAccent = Color(0xFF38BDF8);
-  static const Color nightText = Color(0xFFF1F5F9);
+  static const Color nightAccent = Color(0xFF0EA5E9);
+  static const Color nightText = Color(0xFFF8FAFC);
 
   static Color mutedTextColor(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? nightMutedText : slate500;
@@ -27,7 +27,7 @@ class AppTheme {
       Theme.of(context).brightness == Brightness.dark ? nightAccent : slate900;
 
   static Color brandBadgeForeground(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? nightBg : Colors.white;
+      Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.white;
 
   static ThemeData get light => ThemeData(
         useMaterial3: true,
@@ -126,7 +126,8 @@ class AppTheme {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: nightAccent,
-            foregroundColor: nightBg,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
@@ -138,20 +139,26 @@ class AppTheme {
         dividerColor: nightBorder,
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: nightSurface,
+          fillColor: const Color(0xFF0D1422),
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          labelStyle: const TextStyle(color: nightMutedText, fontSize: 13),
+          floatingLabelStyle: const TextStyle(color: nightAccent, fontSize: 13, fontWeight: FontWeight.w600),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             borderSide: const BorderSide(color: nightBorder),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             borderSide: const BorderSide(color: nightBorder),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             borderSide: const BorderSide(color: nightAccent, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFEF4444)),
           ),
         ),
       );

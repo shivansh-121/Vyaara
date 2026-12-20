@@ -24,7 +24,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _iecCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _submitting = false;
+  bool _obscurePassword = true;
   String? _error;
+
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static final _phoneRegex = RegExp(r'^[0-9+\-\s()]{7,18}$');
+  static final _gstinRegex = RegExp(r'^[A-Z0-9]{15}$');
+  static final _iecRegex = RegExp(r'^[A-Z0-9]{10}$');
 
   @override
   void dispose() {
@@ -101,15 +107,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(labelText: l.tr('businessEmail')),
-                    validator: (v) => v == null || !v.contains('@') ? l.tr('validEmailRequired') : null,
+                    validator: (v) => v == null || !_emailRegex.hasMatch(v.trim()) ? l.tr('validEmailRequired') : null,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _phoneCtrl,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(labelText: l.tr('phoneNumber')),
+                    validator: (v) {
+                      final trimmed = v?.trim() ?? '';
+                      if (trimmed.isEmpty) return null;
+                      return _phoneRegex.hasMatch(trimmed) ? null : 'Enter a valid phone number';
+                    },
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -127,22 +138,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _gstinCtrl,
+                    textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(labelText: l.tr('gstinOptional')),
+                    validator: (v) {
+                      final trimmed = v?.trim().toUpperCase() ?? '';
+                      if (trimmed.isEmpty) return null;
+                      return _gstinRegex.hasMatch(trimmed) ? null : 'GSTIN must be exactly 15 alphanumeric characters';
+                    },
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _iecCtrl,
+                    textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(labelText: l.tr('iecOptional')),
+                    validator: (v) {
+                      final trimmed = v?.trim().toUpperCase() ?? '';
+                      if (trimmed.isEmpty) return null;
+                      return _iecRegex.hasMatch(trimmed) ? null : 'IEC must be exactly 10 alphanumeric characters';
+                    },
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _passCtrl,
-                    obscureText: true,
-                    decoration: InputDecoration(labelText: l.tr('passwordMin10Required')),
-                    validator: (v) => v == null || v.length < 10 ? l.tr('min10Chars') : null,
+                    obscureText: _obscurePassword,
+                    decoration: InputDecoration(
+                      labelText: l.tr('passwordMin10Required'),
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.length < 10) return l.tr('min10Chars');
+                      if (!RegExp(r'[A-Z]').hasMatch(v) || !RegExp(r'[a-z]').hasMatch(v) || !RegExp(r'[0-9]').hasMatch(v)) {
+                        return 'Use upper, lower case letters and a number';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 18),
                   FilledButton(
