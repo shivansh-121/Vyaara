@@ -143,6 +143,6 @@ class ApiClient {
       }
       return ApiException('Something went wrong. Please try again.', statusCode: status);
     }
-    return ApiException(error.toString());
+    return ApiException('Something went wrong. Please try again.');
   }
 }
