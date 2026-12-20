@@ -1,0 +1,33 @@
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite dev storage
+.local_dev/
+backend/storage/
+*.db
+*.sqlite*
+
+# Python / Backend caches & virtualenvs
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Web / Node artifacts
+web/node_modules/
+web/dist/
+
+# Mobile / Flutter generated artifacts & IDE caches
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/ios/Flutter/ephemeral/
+mobile/windows/flutter/ephemeral/
+mobile/.idea/
+*.iml
+flutter_*.log
