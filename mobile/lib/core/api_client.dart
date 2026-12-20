@@ -133,6 +133,18 @@ class ApiClient {
       final status = error.response?.statusCode;
       final detail = error.response?.data?['detail'];
       if (detail is String) return ApiException(detail, statusCode: status);
+      if (detail is List && detail.isNotEmpty) {
+        final messages = detail.map((item) {
+          if (item is Map) {
+            final msg = item['msg']?.toString() ?? 'Invalid value';
+            final loc = item['loc'];
+            final field = (loc is List && loc.isNotEmpty) ? loc.last.toString() : '';
+            return field.isNotEmpty ? '$field: $msg' : msg;
+          }
+          return item.toString();
+        }).toList();
+        return ApiException(messages.join('\n'), statusCode: status);
+      }
       if (detail is Map) {
         final msg = detail['message']?.toString() ?? 'Request failed';
         final missing = detail['details']?['missing_components'];
