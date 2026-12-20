@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import 'instant_estimate_screen.dart';
 import 'quotation_detail_screen.dart';
 
 class QuotationsTab extends StatefulWidget {
@@ -64,6 +65,18 @@ class _QuotationsTabState extends State<QuotationsTab> {
               padding: const EdgeInsets.all(16),
               children: [
                 ErrorBanner(message: _error),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const InstantEstimateScreen()),
+                    ),
+                    icon: const Icon(Icons.calculate_outlined, size: 18),
+                    label: const Text('Instant Quote Estimate'),
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+                  ),
+                ),
                 SearchFilterBar(
                   searchQuery: _search,
                   onSearchChanged: (v) => setState(() => _search = v),

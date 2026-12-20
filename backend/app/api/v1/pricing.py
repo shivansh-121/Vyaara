@@ -450,3 +450,94 @@ def download_quotation_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{q.quotation_number}_v{q.current_version}.pdf"'},
     )
+
+
+from decimal import Decimal  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+from app.services.pricing_engine import resolve_fx_rate  # noqa: E402
+
+
+class InstantEstimateRequest(BaseModel):
+    origin_port_id: uuid.UUID
+    destination_port_id: uuid.UUID
+    shipment_type: str = Field(default="FCL", pattern="^(FCL|LCL)$")
+    container_type: str | None = Field(default="20GP")
+    quantity: Decimal = Field(default=Decimal("1"), gt=0)
+    currency_code: str = Field(default="USD", min_length=3, max_length=3)
+
+
+class InstantEstimateOut(BaseModel):
+    currency_code: str
+    estimated_total: Decimal
+    charge_count: int
+    note: str
+
+
+@router.post("/quotations/estimate", response_model=InstantEstimateOut)
+def instant_estimate(
+    payload: InstantEstimateRequest,
+    _actor: AuthenticatedActor = Depends(require_permissions("enquiries:read")),
+    db: Session = Depends(get_db),
+) -> InstantEstimateOut:
+    """Return a non-binding rough freight estimate without exposing vendor buy rates or markup."""
+    today = date.today()
+    stmt = (
+        select(RateCard)
+        .options(selectinload(RateCard.components))
+        .where(
+            RateCard.is_active.is_(True),
+            RateCard.origin_port_id == payload.origin_port_id,
+            RateCard.destination_port_id == payload.destination_port_id,
+            RateCard.shipment_type == payload.shipment_type,
+            RateCard.valid_from <= today,
+            RateCard.valid_to >= today,
+        )
+    )
+    if payload.shipment_type == "FCL" and payload.container_type:
+        stmt = stmt.where(
+            or_(RateCard.container_type == payload.container_type, RateCard.container_type.is_(None))
+        )
+    card = db.scalar(stmt.order_by(RateCard.created_at.desc()))
+    if card is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No active published rate found for this route. Submit an enquiry for a custom quote.",
+        )
+
+    target_ccy = payload.currency_code.upper()
+    total = Decimal("0.00")
+    count = 0
+    for comp in card.components:
+        rate_ccy = (comp.currency_code or card.currency_code or "USD").upper()
+        fx = resolve_fx_rate(
+            db,
+            from_currency=rate_ccy,
+            to_currency=target_ccy,
+            as_of=today,
+            rounding_mode="ROUND_HALF_UP",
+        )
+        if fx is None:
+            continue
+        basis = (comp.calc_basis or "").upper()
+        qty = payload.quantity if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
+        amount = Decimal(comp.unit_rate) * qty
+        if comp.min_amount is not None and amount < Decimal(comp.min_amount):
+            amount = Decimal(comp.min_amount)
+        tax_mult = Decimal("1") + (Decimal(comp.tax_rate_percent or 0) / Decimal("100"))
+        total += (amount * fx * tax_mult)
+        count += 1
+
+    if count == 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Unable to convert rate currency at this time. Please submit an enquiry instead.",
+        )
+
+    # Apply standard estimated commercial buffer without revealing internal cost structure
+    estimated = (total * Decimal("1.10")).quantize(Decimal("0.01"))
+    return InstantEstimateOut(
+        currency_code=target_ccy,
+        estimated_total=estimated,
+        charge_count=count,
+        note="Indicative estimate only (includes estimated taxes & standard margin). Submit an enquiry for a binding commercial quotation.",
+    )
