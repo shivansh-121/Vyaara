@@ -96,6 +96,35 @@ class ApiClient {
     await _secureStorage.delete(key: _refreshKey);
   }
 
+  final Map<String, ({DateTime savedAt, Response<dynamic> response})> _getCache = {};
+
+  /// Cached GET helper for fast tab/screen transitions. Pass `forceRefresh: true`
+  /// on pull-to-refresh or after mutations.
+  Future<Response<dynamic>> getCached(
+    String path, {
+    Duration ttl = const Duration(seconds: 45),
+    bool forceRefresh = false,
+  }) async {
+    final now = DateTime.now();
+    if (!forceRefresh) {
+      final entry = _getCache[path];
+      if (entry != null && now.difference(entry.savedAt) < ttl) {
+        return entry.response;
+      }
+    }
+    final resp = await dio.get(path);
+    _getCache[path] = (savedAt: now, response: resp);
+    return resp;
+  }
+
+  void invalidateCache([String? prefix]) {
+    if (prefix == null) {
+      _getCache.clear();
+    } else {
+      _getCache.removeWhere((k, _) => k.startsWith(prefix));
+    }
+  }
+
   Future<String?> getAccessToken() async {
     return _secureStorage.read(key: _accessKey);
   }

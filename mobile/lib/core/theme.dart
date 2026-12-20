@@ -41,6 +41,12 @@ class AppTheme {
           onSurface: slate900,
         ),
         scaffoldBackgroundColor: slate50,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          },
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: slate900,
@@ -100,6 +106,12 @@ class AppTheme {
           outline: nightBorder,
         ),
         scaffoldBackgroundColor: nightBg,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          },
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: nightSurface,
           foregroundColor: nightText,
