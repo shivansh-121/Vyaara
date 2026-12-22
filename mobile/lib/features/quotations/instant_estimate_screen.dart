@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
@@ -37,7 +38,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
   String _symbol(String? code) => _currencySymbols[(code ?? '').toUpperCase()] ?? (code ?? '');
 
   static const _currencies = [
-    'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
+    'INR', 'USD', 'AED', 'EUR', 'GBP', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
     'JPY', 'CNY', 'HKD', 'SGD', 'KRW', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK',
     'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'THB', 'MYR', 'IDR', 'PHP',
   ];
@@ -349,10 +350,50 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                                             ),
                                           ],
                                           const SizedBox(height: 10),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.accentOrange.withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: const Row(
+                                              children: [
+                                                Icon(Icons.schedule_outlined, size: 15, color: AppTheme.accentOrange),
+                                                SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    'Est. free time at POD: 7 days detention/demurrage (verify on final booking).',
+                                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
                                           Text(
                                             _result!['note']?.toString() ??
                                                 'Tentative AI estimate only — not a binding offer.',
                                             style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          OutlinedButton.icon(
+                                            onPressed: () async {
+                                              final ccy = _result!['currency_code']?.toString() ?? '';
+                                              final total = '${_symbol(ccy)} ${_formatAmount(_result!['estimated_total'])}';
+                                              final text = 'Vyaara Tentative Freight Estimate\n'
+                                                  'Mode: $_shipmentType${_shipmentType == 'FCL' ? ' ($_containerType)' : ''}\n'
+                                                  'Quantity: ${_qtyCtrl.text.trim()}\n'
+                                                  'Estimated Total: $total\n'
+                                                  'Note: Tentative only — confirm final booking via Vyaara.';
+                                              await Clipboard.setData(ClipboardData(text: text));
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  const SnackBar(content: Text('Quote summary copied — ready to paste in WhatsApp!')),
+                                                );
+                                              }
+                                            },
+                                            icon: const Icon(Icons.share_outlined, size: 16),
+                                            label: const Text('Copy for WhatsApp'),
                                           ),
                                         ],
                                       ),

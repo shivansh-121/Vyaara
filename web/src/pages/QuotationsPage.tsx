@@ -137,7 +137,7 @@ export const QuotationsPage: React.FC = () => {
             </select>
             <select className="erp-input" value={quoteCurrency} onChange={(e) => setQuoteCurrency(e.target.value)}>
               {[
-                ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["INR", "₹"], ["AED", "د.إ"],
+                ["INR", "₹"], ["USD", "$"], ["AED", "د.إ"], ["EUR", "€"], ["GBP", "£"],
                 ["SAR", "﷼"], ["QAR", "﷼"], ["KWD", "د.ك"], ["OMR", "﷼"], ["BHD", ".د.ب"],
                 ["JPY", "¥"], ["CNY", "¥"], ["HKD", "HK$"], ["SGD", "S$"], ["KRW", "₩"],
                 ["AUD", "A$"], ["NZD", "NZ$"], ["CAD", "C$"], ["CHF", "Fr"], ["SEK", "kr"],
