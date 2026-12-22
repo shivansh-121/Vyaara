@@ -507,9 +507,11 @@ def instant_estimate(
         )
     card = db.scalar(stmt.order_by(RateCard.created_at.desc()))
     lcl_from_fcl = False
-    if card is None and payload.shipment_type == "LCL":
-        # Proportional tentative fallback: estimate LCL CBM share from active FCL 20GP rate card (28 CBM/20GP)
-        fcl_stmt = (
+    container_multiplier = Decimal("1")
+    derived_note: str | None = None
+    if card is None:
+        # Fallback to any active rate card on the same POL -> POD lane and scale proportionally
+        lane_stmt = (
             select(RateCard)
             .options(selectinload(RateCard.components))
             .where(
@@ -521,8 +523,21 @@ def instant_estimate(
                 RateCard.valid_to >= today,
             )
         )
-        card = db.scalar(fcl_stmt.order_by(RateCard.created_at.desc()))
-        lcl_from_fcl = card is not None
+        card = db.scalar(lane_stmt.order_by(RateCard.created_at.desc()))
+        if card is not None:
+            if payload.shipment_type == "LCL":
+                lcl_from_fcl = True
+                derived_note = "LCL derived proportionally from FCL 20GP tariff (28 CBM capacity baseline)"
+            elif payload.container_type and payload.container_type != card.container_type:
+                multipliers = {
+                    "20GP": Decimal("1.00"),
+                    "40GP": Decimal("1.80"),
+                    "40HC": Decimal("1.95"),
+                    "20RF": Decimal("2.20"),
+                    "40RF": Decimal("3.10"),
+                }
+                container_multiplier = multipliers.get(payload.container_type.upper(), Decimal("1.00"))
+                derived_note = f"{payload.container_type.upper()} scaled from {card.container_type or '20GP'} tariff (×{container_multiplier})"
     if card is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -552,7 +567,8 @@ def instant_estimate(
             billable_cbm = max(payload.quantity, Decimal("1"))
             qty = (billable_cbm / Decimal("28")) if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
         else:
-            qty = payload.quantity if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
+            base_qty = payload.quantity if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
+            qty = base_qty * container_multiplier if ("CONTAINER" in basis) else base_qty
         amount = Decimal(comp.unit_rate) * qty
         if comp.min_amount is not None and amount < Decimal(comp.min_amount):
             amount = Decimal(comp.min_amount)
@@ -571,8 +587,8 @@ def instant_estimate(
     # Apply standard estimated commercial buffer without revealing internal cost structure
     estimated = (total * Decimal("1.10")).quantize(Decimal("0.01"))
     sources = [f"Published lane tariff valid through {card.valid_to.isoformat()}"]
-    if lcl_from_fcl:
-        sources.append("LCL derived proportionally from FCL 20GP tariff (28 CBM capacity baseline)")
+    if derived_note:
+        sources.append(derived_note)
     if used_fx:
         sources.append("Live market FX rates via open.er-api.com (refreshed every 5 min)")
     return InstantEstimateOut(
