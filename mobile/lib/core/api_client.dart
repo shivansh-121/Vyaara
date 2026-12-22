@@ -119,7 +119,11 @@ class ApiClient {
       }
     }
     final resp = await dio.get(path);
-    _getCache[path] = (savedAt: now, response: resp);
+    // Never cache empty list responses so retries always fetch fresh data
+    final data = resp.data;
+    if (!(data is List && data.isEmpty)) {
+      _getCache[path] = (savedAt: now, response: resp);
+    }
     return resp;
   }
 

@@ -66,9 +66,9 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
     super.dispose();
   }
 
-  Future<void> _loadPorts() async {
+  Future<void> _loadPorts({bool forceRefresh = false}) async {
     try {
-      final resp = await context.read<ApiClient>().getCached('/master/ports');
+      final resp = await context.read<ApiClient>().getCached('/master/ports', forceRefresh: forceRefresh);
       if (!mounted) return;
       setState(() {
         _ports = (resp.data as List)
@@ -161,7 +161,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                               const SizedBox(width: 8),
                               const Expanded(
                                 child: Text(
-                                  'Ports could not be loaded. Check your connection and tap Retry.',
+                                  'No ports are available yet. Tap Retry to refresh.',
                                   style: TextStyle(fontSize: 12),
                                 ),
                               ),
@@ -171,7 +171,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                                     _loadingPorts = true;
                                     _error = null;
                                   });
-                                  _loadPorts();
+                                  _loadPorts(forceRefresh: true);
                                 },
                                 child: const Text('Retry'),
                               ),
