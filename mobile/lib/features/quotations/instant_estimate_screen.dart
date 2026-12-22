@@ -25,6 +25,17 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
   String? _error;
   Map<String, dynamic>? _result;
 
+  static const _currencySymbols = <String, String>{
+    'USD': r'$', 'EUR': '€', 'GBP': '£', 'INR': '₹', 'AED': 'د.إ',
+    'SAR': '﷼', 'QAR': '﷼', 'KWD': 'د.ك', 'OMR': '﷼', 'BHD': '.د.ب',
+    'JPY': '¥', 'CNY': '¥', 'HKD': r'HK$', 'SGD': r'S$', 'KRW': '₩',
+    'AUD': r'A$', 'NZD': r'NZ$', 'CAD': r'C$', 'CHF': 'Fr', 'SEK': 'kr',
+    'NOK': 'kr', 'DKK': 'kr', 'ZAR': 'R', 'BRL': r'R$', 'MXN': r'MX$',
+    'TRY': '₺', 'THB': '฿', 'MYR': 'RM', 'IDR': 'Rp', 'PHP': '₱',
+  };
+
+  String _symbol(String? code) => _currencySymbols[(code ?? '').toUpperCase()] ?? (code ?? '');
+
   static const _currencies = [
     'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
     'JPY', 'CNY', 'HKD', 'SGD', 'KRW', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK',
@@ -188,7 +199,10 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                               initialValue: _currency,
                               decoration: const InputDecoration(labelText: 'Currency'),
                               items: _currencies
-                                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                                  .map((c) => DropdownMenuItem(
+                                        value: c,
+                                        child: Text('${_symbol(c)} $c', overflow: TextOverflow.ellipsis),
+                                      ))
                                   .toList(),
                               onChanged: (v) => setState(() => _currency = v ?? 'USD'),
                             ),
@@ -272,7 +286,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           TabularNumberText(
-                                            '${_result!['currency_code']} ${_formatAmount(_result!['estimated_total'])}',
+                                            '${_symbol(_result!['currency_code']?.toString())} ${_formatAmount(_result!['estimated_total'])}',
                                             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
                                           ),
                                           if (breakdown.isNotEmpty) ...[
@@ -300,7 +314,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                                                     ),
                                                     const SizedBox(width: 8),
                                                     TabularNumberText(
-                                                      '${item['currency_code']} ${_formatAmount(item['amount'])}',
+                                                      '${_symbol(item['currency_code']?.toString())} ${_formatAmount(item['amount'])}',
                                                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                                                     ),
                                                   ],

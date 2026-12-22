@@ -137,11 +137,14 @@ export const QuotationsPage: React.FC = () => {
             </select>
             <select className="erp-input" value={quoteCurrency} onChange={(e) => setQuoteCurrency(e.target.value)}>
               {[
-                "USD", "EUR", "GBP", "INR", "AED", "SAR", "QAR", "KWD", "OMR", "BHD",
-                "JPY", "CNY", "HKD", "SGD", "KRW", "AUD", "NZD", "CAD", "CHF", "SEK",
-                "NOK", "DKK", "ZAR", "BRL", "MXN", "TRY", "THB", "MYR", "IDR", "PHP",
-              ].map((c) => (
-                <option key={c} value={c}>{c}</option>
+                ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["INR", "₹"], ["AED", "د.إ"],
+                ["SAR", "﷼"], ["QAR", "﷼"], ["KWD", "د.ك"], ["OMR", "﷼"], ["BHD", ".د.ب"],
+                ["JPY", "¥"], ["CNY", "¥"], ["HKD", "HK$"], ["SGD", "S$"], ["KRW", "₩"],
+                ["AUD", "A$"], ["NZD", "NZ$"], ["CAD", "C$"], ["CHF", "Fr"], ["SEK", "kr"],
+                ["NOK", "kr"], ["DKK", "kr"], ["ZAR", "R"], ["BRL", "R$"], ["MXN", "MX$"],
+                ["TRY", "₺"], ["THB", "฿"], ["MYR", "RM"], ["IDR", "Rp"], ["PHP", "₱"],
+              ].map(([code, sym]) => (
+                <option key={code} value={code}>{sym} {code}</option>
               ))}
             </select>
             <input className="erp-input" placeholder="Markup %" value={markupPercent} onChange={(e) => setMarkupPercent(e.target.value)} />
