@@ -88,7 +88,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Instant Quote Estimate')),
+      appBar: AppBar(title: const Text('AI Instant Quotations')),
       body: _loadingPorts
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -193,8 +193,8 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Estimated Total',
-                                style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
+                                'Tentative Estimate',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accentOrange),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -203,7 +203,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                _result!['note']?.toString() ?? '',
+                                'Tentative AI estimate only — not a binding offer. Never finalize business solely on this figure; submit an enquiry for a verified quotation.',
                                 style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
                               ),
                             ],
