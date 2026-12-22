@@ -118,6 +118,36 @@ class _EnquiriesTabState extends State<EnquiriesTab> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      final created = await Navigator.push<bool>(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => CreateEnquiryScreen(
+                                            initialData: {
+                                              'origin_city': e.originCity,
+                                              'destination_city': e.destinationCity,
+                                              'cargo_description': e.cargoDescription,
+                                              'shipment_type': e.shipmentType,
+                                              'incoterm': e.incoterm,
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                      if (created == true) _load();
+                                    },
+                                    icon: const Icon(Icons.copy_outlined, size: 14),
+                                    label: const Text('Repeat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(

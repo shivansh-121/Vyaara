@@ -9,7 +9,8 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
 class CreateEnquiryScreen extends StatefulWidget {
-  const CreateEnquiryScreen({super.key});
+  final Map<String, dynamic>? initialData;
+  const CreateEnquiryScreen({super.key, this.initialData});
 
   @override
   State<CreateEnquiryScreen> createState() => _CreateEnquiryScreenState();
@@ -51,6 +52,28 @@ class _CreateEnquiryScreenState extends State<CreateEnquiryScreen> {
   @override
   void initState() {
     super.initState();
+    final d = widget.initialData;
+    if (d != null) {
+      _shipperCtrl.text = d['shipper_name']?.toString() ?? '';
+      _consigneeCtrl.text = d['consignee_name']?.toString() ?? '';
+      if ((d['origin_city']?.toString() ?? '').isNotEmpty) {
+        _originCityCtrl.text = d['origin_city'].toString();
+      }
+      if ((d['destination_city']?.toString() ?? '').isNotEmpty) {
+        _destCityCtrl.text = d['destination_city'].toString();
+      }
+      _cargoCtrl.text = d['cargo_description']?.toString() ?? '';
+      _hsCtrl.text = d['hs_code']?.toString() ?? '';
+      if (d['package_count'] != null) _pkgsCtrl.text = d['package_count'].toString();
+      if (d['gross_weight_kg'] != null) _grossCtrl.text = d['gross_weight_kg'].toString();
+      if (d['net_weight_kg'] != null) _netCtrl.text = d['net_weight_kg'].toString();
+      if (d['volume_cbm'] != null) _volumeCtrl.text = d['volume_cbm'].toString();
+      if (d['container_count'] != null) _contCountCtrl.text = d['container_count'].toString();
+      if (d['cargo_value'] != null) _valueCtrl.text = d['cargo_value'].toString();
+      if (d['shipment_type'] != null) _shipmentType = d['shipment_type'].toString();
+      if (d['container_type'] != null) _containerType = d['container_type'].toString();
+      if (d['incoterm'] != null) _incoterm = d['incoterm'].toString();
+    }
     _loadPorts();
   }
 
