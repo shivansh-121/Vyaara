@@ -115,12 +115,23 @@ def create_customer(
 def update_customer(
     customer_id: uuid.UUID,
     payload: CustomerUpdate,
-    actor: AuthenticatedActor = Depends(require_permissions("customers:write")),
+    actor: AuthenticatedActor = Depends(require_permissions("customers:read")),
     db: Session = Depends(get_db),
 ) -> Customer:
+    actor.ensure_customer_access(customer_id)
+    if not actor.is_customer and not actor.has_permission("customers:write"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You lack required permissions for this operation.",
+        )
     customer = _get_customer_or_404(db, customer_id)
     before = {"legal_name": customer.legal_name, "gstin": customer.gstin, "iec_code": customer.iec_code}
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    # Customers cannot modify verified tax/export identifiers (GSTIN, DGFT IEC)
+    if actor.is_customer:
+        updates.pop("gstin", None)
+        updates.pop("iec_code", None)
+    for field, value in updates.items():
         setattr(customer, field, value)
 
     record_audit_log(

@@ -352,6 +352,7 @@ class _EditProfileSheet extends StatefulWidget {
 }
 
 class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _nameCtrl;
   late final TextEditingController _companyCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _cityCtrl;
@@ -363,7 +364,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   @override
   void initState() {
     super.initState();
-    _companyCtrl = TextEditingController(text: widget.customer['company_legal_name']?.toString() ?? '');
+    _nameCtrl = TextEditingController(text: context.read<AuthProvider>().user?.fullName ?? '');
+    _companyCtrl = TextEditingController(text: widget.customer['legal_name']?.toString() ?? widget.customer['company_legal_name']?.toString() ?? '');
     _phoneCtrl = TextEditingController(text: widget.customer['phone']?.toString() ?? '');
     _cityCtrl = TextEditingController(text: widget.customer['city']?.toString() ?? '');
     _stateCtrl = TextEditingController(text: widget.customer['state']?.toString() ?? '');
@@ -373,6 +375,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   @override
   void dispose() {
+    _nameCtrl.dispose();
     _companyCtrl.dispose();
     _phoneCtrl.dispose();
     _cityCtrl.dispose();
@@ -389,12 +392,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       final resp = await context.read<ApiClient>().dio.patch(
         '/customers/$cid',
         data: {
-          'company_legal_name': _companyCtrl.text.trim(),
-          'phone': _phoneCtrl.text.trim(),
+          'legal_name': _companyCtrl.text.trim(),
+          'primary_contact_name': _nameCtrl.text.trim(),
           'city': _cityCtrl.text.trim(),
           'state': _stateCtrl.text.trim(),
-          'gstin': _gstinCtrl.text.trim().toUpperCase(),
-          'iec_code': _iecCtrl.text.trim().toUpperCase(),
         },
       );
       widget.onSaved(Map<String, dynamic>.from(resp.data));
@@ -424,6 +425,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 16),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(labelText: 'Account / Contact Name'),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _companyCtrl,
               decoration: const InputDecoration(labelText: 'Company Legal Name'),
@@ -455,14 +461,20 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _gstinCtrl,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(labelText: 'GSTIN (15 chars)'),
+              enabled: false,
+              decoration: const InputDecoration(
+                labelText: 'GSTIN (locked — contact admin to change)',
+                suffixIcon: Icon(Icons.lock_outline, size: 16),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _iecCtrl,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(labelText: 'DGFT IEC (10 chars)'),
+              enabled: false,
+              decoration: const InputDecoration(
+                labelText: 'DGFT IEC (locked — contact admin to change)',
+                suffixIcon: Icon(Icons.lock_outline, size: 16),
+              ),
             ),
             const SizedBox(height: 20),
             FilledButton(
