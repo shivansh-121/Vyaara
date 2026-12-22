@@ -147,6 +147,38 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ErrorBanner(message: _error),
+                      if (_ports.isEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.accentOrange.withValues(alpha: 0.45)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.info_outline, size: 18, color: AppTheme.accentOrange),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'Ports could not be loaded. Check your connection and tap Retry.',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _loadingPorts = true;
+                                    _error = null;
+                                  });
+                                  _loadPorts();
+                                },
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: _polId,
