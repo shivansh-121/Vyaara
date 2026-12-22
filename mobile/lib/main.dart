@@ -46,12 +46,12 @@ class VyaaraCustomerApp extends StatelessWidget {
                 color: const Color(0xFFE5DDD4),
                 child: Center(
                   child: Container(
-                    width: 402,
-                    height: 874,
-                    margin: const EdgeInsets.symmetric(vertical: 16),
+                    width: 360,
+                    height: 780,
+                    margin: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(42),
-                      border: Border.all(color: const Color(0xFF242426), width: 10),
+                      borderRadius: BorderRadius.circular(40),
+                      border: Border.all(color: const Color(0xFF242426), width: 7),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFF242426).withValues(alpha: 0.25),
