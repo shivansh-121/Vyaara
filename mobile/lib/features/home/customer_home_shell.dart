@@ -23,6 +23,13 @@ class CustomerHomeShell extends StatefulWidget {
 
 class _CustomerHomeShellState extends State<CustomerHomeShell> {
   int _index = 0;
+  late final List<Widget> _tabs = [
+    _OverviewTab(onSwitchTab: (i) => setState(() => _index = i)),
+    const EnquiriesTab(),
+    const QuotationsTab(),
+    const ShipmentsTab(),
+    const InvoicesTab(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +41,6 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
       l.tr('tabQuotesTitle'),
       l.tr('tabShipmentsTitle'),
       l.tr('tabInvoicesTitle'),
-    ];
-    final tabs = [
-      _OverviewTab(onSwitchTab: (i) => setState(() => _index = i)),
-      const EnquiriesTab(),
-      const QuotationsTab(),
-      const ShipmentsTab(),
-      const InvoicesTab(),
     ];
 
     return Scaffold(
@@ -68,18 +68,10 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
           ),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(animation),
-            child: child,
-          ),
-        ),
-        child: KeyedSubtree(key: ValueKey(_index), child: tabs[_index]),
+      // Keep all tabs mounted in memory so switching tabs is instant (0ms, no re-fetching)
+      body: IndexedStack(
+        index: _index,
+        children: _tabs,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
