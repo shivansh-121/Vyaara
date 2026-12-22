@@ -89,6 +89,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  void updateLocalFullName(String fullName) {
+    final current = _user;
+    final clean = fullName.trim();
+    if (current == null || clean.isEmpty) return;
+    _user = CustomerUser(
+      id: current.id,
+      email: current.email,
+      fullName: clean,
+      customerId: current.customerId,
+      roles: current.roles,
+    );
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     try {
       if (_registeredDeviceToken != null) {

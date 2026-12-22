@@ -133,6 +133,8 @@ def update_customer(
         updates.pop("iec_code", None)
     for field, value in updates.items():
         setattr(customer, field, value)
+    if actor.is_customer and updates.get("primary_contact_name"):
+        actor.user.full_name = str(updates["primary_contact_name"]).strip()
 
     record_audit_log(
         db,

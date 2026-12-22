@@ -389,15 +389,19 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     setState(() => _saving = true);
     try {
       final cid = widget.customer['id'];
+      final newName = _nameCtrl.text.trim();
       final resp = await context.read<ApiClient>().dio.patch(
         '/customers/$cid',
         data: {
           'legal_name': _companyCtrl.text.trim(),
-          'primary_contact_name': _nameCtrl.text.trim(),
+          'primary_contact_name': newName,
           'city': _cityCtrl.text.trim(),
           'state': _stateCtrl.text.trim(),
         },
       );
+      if (mounted && newName.isNotEmpty) {
+        context.read<AuthProvider>().updateLocalFullName(newName);
+      }
       widget.onSaved(Map<String, dynamic>.from(resp.data));
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
