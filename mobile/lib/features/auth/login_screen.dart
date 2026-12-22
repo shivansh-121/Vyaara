@@ -22,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _submitting = false;
   bool _obscurePassword = true;
   bool _appeared = false;
+  bool _gearOpen = false;
   String? _error;
 
   static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -213,12 +214,37 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         actions: [
-          const AppearanceAndLanguageActions(),
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: l.tr('configureApiEndpoint'),
-            onPressed: _openServerSettings,
+            icon: Icon(
+              settings.isDarkEffective(context)
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            tooltip: l.tr('toggleTheme'),
+            onPressed: () => settings.toggleDayNight(context),
+          ),
+          PopupMenuButton<String>(
+            tooltip: l.tr('language'),
+            onOpened: () => setState(() => _gearOpen = true),
+            onCanceled: () => setState(() => _gearOpen = false),
+            onSelected: (code) {
+              setState(() => _gearOpen = false);
+              settings.setLocaleCode(code);
+            },
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            icon: AnimatedRotation(
+              turns: _gearOpen ? 0.25 : 0.0,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: const Icon(Icons.settings_outlined),
+            ),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'en', child: Text('English')),
+              PopupMenuItem(value: 'hi', child: Text('हिन्दी')),
+              PopupMenuItem(value: 'gu', child: Text('ગુજરાતી')),
+            ],
           ),
         ],
       ),
@@ -317,9 +343,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : Text(l.tr('signIn')),
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               TextButton(
                                 onPressed: _openPasswordReset,
@@ -332,7 +357,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     MaterialPageRoute(builder: (_) => const RegisterScreen()),
                                   );
                                 },
-                                child: Text(l.tr('registerExporter'), style: const TextStyle(fontSize: 12)),
+                                child: const Text('Create Account', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                               ),
                             ],
                           ),
@@ -340,19 +365,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: ['en', 'hi', 'gu'].map((code) {
-                    return ChoiceChip(
-                      label: Text(AppLocalizations.chipLanguageLabel(code), style: const TextStyle(fontSize: 12)),
-                      selected: settings.languageCode == code,
-                      onSelected: (_) => settings.setLocaleCode(code),
-                    );
-                  }).toList(),
                 ),
               ],
             ),
