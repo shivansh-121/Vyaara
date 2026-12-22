@@ -84,6 +84,11 @@ def create_app() -> FastAPI:
             and not request.headers.get("Authorization")
             and request.headers.get("X-Client-Type", "").lower() != "mobile"
         ):
+            origin = request.headers.get("origin")
+            # Cross-site SPA (e.g. vercel.app -> onrender.com) cannot read the backend CSRF cookie via JS;
+            # browsers strictly enforce Origin, so an exact allowlisted Origin is safe.
+            if origin and origin in settings.cors_origins:
+                return await call_next(request)
             cookie_token = request.cookies.get("vyaara_csrf_token")
             header_token = request.headers.get("X-CSRF-Token")
             if not cookie_token or not header_token or not secrets.compare_digest(cookie_token, header_token):
