@@ -248,19 +248,27 @@ class _CreateEnquiryScreenState extends State<CreateEnquiryScreen> {
         if (_ports.isNotEmpty) ...[
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _originPortId,
             decoration: InputDecoration(labelText: l.tr('preferredPol')),
             items: _ports
-                .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} (${p.unlocode})')))
+                .map((p) => DropdownMenuItem(
+                      value: p.id,
+                      child: Text('${p.name} (${p.unlocode})', overflow: TextOverflow.ellipsis),
+                    ))
                 .toList(),
             onChanged: (v) => setState(() => _originPortId = v),
           ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _destPortId,
             decoration: InputDecoration(labelText: l.tr('destinationPort')),
             items: _ports
-                .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} (${p.unlocode})')))
+                .map((p) => DropdownMenuItem(
+                      value: p.id,
+                      child: Text('${p.name} (${p.unlocode})', overflow: TextOverflow.ellipsis),
+                    ))
                 .toList(),
             onChanged: (v) => setState(() => _destPortId = v),
           ),
@@ -493,7 +501,6 @@ class _CreateEnquiryScreenState extends State<CreateEnquiryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.tr('newSeaExportEnquiryTitle')),
-        actions: const [AppearanceAndLanguageActions()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
