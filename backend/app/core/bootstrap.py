@@ -310,4 +310,34 @@ def bootstrap_system_data(db: Session) -> None:
             db.flush()
             db.add(UserRole(user_id=admin.id, role_id=existing_roles["SUPER_ADMIN"].id))
 
+    # Auto-seed major real-world India & UAE sea ports (idempotent, safe in production)
+    from app.models.master import Port
+
+    default_ports = [
+        ("INHZR", "Hazira Port (Adani Hazira)", "Surat", "IN", True, False),
+        ("INNSA", "Nhava Sheva (JNPT)", "Navi Mumbai", "IN", True, False),
+        ("INMUN", "Mundra Port", "Mundra", "IN", True, False),
+        ("INMAA", "Chennai Port", "Chennai", "IN", True, False),
+        ("INCCU", "Kolkata Port (SMP)", "Kolkata", "IN", True, False),
+        ("INCOK", "Cochin Port", "Kochi", "IN", True, False),
+        ("AEJEA", "Jebel Ali Port", "Dubai", "AE", False, True),
+        ("AEAUH", "Khalifa Port", "Abu Dhabi", "AE", False, True),
+        ("AESHJ", "Port Khalid", "Sharjah", "AE", False, True),
+        ("AEDXB", "Port Rashid", "Dubai", "AE", False, True),
+    ]
+    existing_codes = {p.unlocode for p in db.scalars(select(Port)).all()}
+    for unlocode, name, city, country_code, is_pol, is_pod in default_ports:
+        if unlocode not in existing_codes:
+            db.add(
+                Port(
+                    unlocode=unlocode,
+                    name=name,
+                    city=city,
+                    country_code=country_code,
+                    is_pol=is_pol,
+                    is_pod=is_pod,
+                    is_active=True,
+                )
+            )
+
     db.commit()
