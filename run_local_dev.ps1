@@ -40,7 +40,7 @@ $env:LOCAL_STORAGE_DIR = $StorageDir
 if (-not $env:JWT_SECRET_KEY) {
     $env:JWT_SECRET_KEY = "DEV_ONLY_LOCAL_JWT_SECRET_DO_NOT_USE_IN_PRODUCTION_32BYTES"
 }
-$env:CORS_ORIGINS = '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000"]'
+$env:CORS_ORIGINS = '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000","http://127.0.0.1:3000"]'
 
 if ($SeedDevData) {
     $env:ALLOW_DEV_SEED = "true"
