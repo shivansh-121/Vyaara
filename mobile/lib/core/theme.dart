@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Light / Day palette
-  static const Color slate900 = Color(0xFF0F172A);
-  static const Color slate700 = Color(0xFF334155);
-  static const Color slate500 = Color(0xFF64748B);
-  static const Color slate200 = Color(0xFFE2E8F0);
-  static const Color slate50 = Color(0xFFF8FAFC);
+  // Warm editorial palette (sand, espresso taupe, charcoal, vermilion accent)
+  static const Color slate900 = Color(0xFF242426); // Deep charcoal
+  static const Color slate700 = Color(0xFF4A423B);
+  static const Color slate500 = Color(0xFF7A6E63);
+  static const Color slate200 = Color(0xFFE5DDD4);
+  static const Color slate50 = Color(0xFFF4EFEA); // Warm sand background
+  static const Color accentOrange = Color(0xFFF25C2A); // Vibrant logistics orange
+  static const Color warmTaupe = Color(0xFF8C6D4F); // Translucent bronze/taupe surface
 
-  // Dark / Night palette
-  static const Color nightBg = Color(0xFF090D16);
-  static const Color nightSurface = Color(0xFF111827);
-  static const Color nightCard = Color(0xFF161F30);
-  static const Color nightBorder = Color(0xFF263244);
-  static const Color nightMutedText = Color(0xFF94A3B8);
-  static const Color nightAccent = Color(0xFF0EA5E9);
-  static const Color nightText = Color(0xFFF8FAFC);
+  // Dark / Night warm espresso palette
+  static const Color nightBg = Color(0xFF141210);
+  static const Color nightSurface = Color(0xFF1E1A17);
+  static const Color nightCard = Color(0xFF26211D);
+  static const Color nightBorder = Color(0xFF3A322C);
+  static const Color nightMutedText = Color(0xFFA89C91);
+  static const Color nightAccent = Color(0xFFF25C2A);
+  static const Color nightText = Color(0xFFF7F3EE);
 
   static Color mutedTextColor(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? nightMutedText : slate500;
@@ -56,20 +58,28 @@ class AppTheme {
         ),
         cardTheme: CardThemeData(
           color: Colors.white,
-          elevation: 0,
+          elevation: 6,
+          shadowColor: const Color(0xFF6E543C).withValues(alpha: 0.14),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: slate200),
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: slate200.withValues(alpha: 0.85)),
           ),
         ),
         navigationBarTheme: const NavigationBarThemeData(
           backgroundColor: Colors.white,
-          indicatorColor: Color(0xFFE2E8F0),
+          elevation: 10,
+          shadowColor: Color(0x266E543C),
+          indicatorColor: Color(0xFFF3E9DF),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: slate900,
             foregroundColor: Colors.white,
+            elevation: 4,
+            shadowColor: const Color(0xFF242426).withValues(alpha: 0.30),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -121,9 +131,11 @@ class AppTheme {
         ),
         cardTheme: CardThemeData(
           color: nightCard,
-          elevation: 0,
+          elevation: 8,
+          shadowColor: Colors.black.withValues(alpha: 0.45),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(18),
             side: const BorderSide(color: nightBorder),
           ),
         ),
@@ -133,13 +145,17 @@ class AppTheme {
         ),
         navigationBarTheme: const NavigationBarThemeData(
           backgroundColor: nightSurface,
+          elevation: 10,
           indicatorColor: nightBorder,
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: nightAccent,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            elevation: 6,
+            shadowColor: const Color(0xFFF25C2A).withValues(alpha: 0.35),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(

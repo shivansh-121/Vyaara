@@ -1,9 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api_client.dart';
 import '../../core/l10n.dart';
+import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'auth_provider.dart';
 
@@ -15,7 +19,9 @@ class ProfileKycScreen extends StatefulWidget {
 }
 
 class _ProfileKycScreenState extends State<ProfileKycScreen> {
+  static const _avatarKeyPrefix = 'vyaara_avatar_';
   Map<String, dynamic>? _customer;
+  Uint8List? _avatarBytes;
   bool _loading = true;
   String? _error;
   String _selectedDocType = 'IEC_CERT';
@@ -23,7 +29,59 @@ class _ProfileKycScreenState extends State<ProfileKycScreen> {
   @override
   void initState() {
     super.initState();
+    _loadAvatar();
     _loadCustomer();
+  }
+
+  Future<void> _loadAvatar() async {
+    final uid = context.read<AuthProvider>().user?.id ?? 'default';
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = prefs.getString('$_avatarKeyPrefix$uid');
+    if (encoded != null && encoded.isNotEmpty && mounted) {
+      try {
+        setState(() => _avatarBytes = base64Decode(encoded));
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _pickAvatar() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return;
+    final bytes = picked.files.first.bytes;
+    if (bytes == null) return;
+    setState(() => _avatarBytes = bytes);
+    final uid = context.read<AuthProvider>().user?.id ?? 'default';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_avatarKeyPrefix$uid', base64Encode(bytes));
+  }
+
+  Future<void> _openEditSheet() async {
+    if (_customer == null) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _EditProfileSheet(
+        customer: _customer!,
+        onSaved: (updated) {
+          if (mounted) setState(() => _customer = updated);
+        },
+        onError: (msg) {
+          if (mounted) setState(() => _error = msg);
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile & business details updated.')),
+      );
+    }
   }
 
   Future<void> _loadCustomer() async {
@@ -86,13 +144,84 @@ class _ProfileKycScreenState extends State<ProfileKycScreen> {
     final l = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.tr('profileKycTitle'))),
+      appBar: AppBar(
+        title: const Text(
+          'Profile',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        ),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 ErrorBanner(message: _error),
+                // Profile Avatar & Edit Header Card
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: _pickAvatar,
+                          child: Stack(
+                            children: [
+                              CircleAvatar(
+                                radius: 34,
+                                backgroundColor: AppTheme.warmTaupe.withValues(alpha: 0.18),
+                                backgroundImage: _avatarBytes != null ? MemoryImage(_avatarBytes!) : null,
+                                child: _avatarBytes == null
+                                    ? const Icon(Icons.person_rounded, size: 36, color: AppTheme.warmTaupe)
+                                    : null,
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: const BoxDecoration(
+                                    color: AppTheme.accentOrange,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                auth.user?.fullName ?? 'Exporter',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                auth.user?.email ?? '',
+                                style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: _customer != null ? _openEditSheet : null,
+                                icon: const Icon(Icons.edit_outlined, size: 15),
+                                label: const Text('Edit Profile & Business'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const AppearanceSettingsCard(),
                 const SizedBox(height: 12),
                 if (_customer != null)
@@ -172,6 +301,147 @@ class _ProfileKycScreenState extends State<ProfileKycScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _EditProfileSheet extends StatefulWidget {
+  final Map<String, dynamic> customer;
+  final ValueChanged<Map<String, dynamic>> onSaved;
+  final ValueChanged<String> onError;
+
+  const _EditProfileSheet({
+    required this.customer,
+    required this.onSaved,
+    required this.onError,
+  });
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _companyCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _cityCtrl;
+  late final TextEditingController _stateCtrl;
+  late final TextEditingController _gstinCtrl;
+  late final TextEditingController _iecCtrl;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _companyCtrl = TextEditingController(text: widget.customer['company_legal_name']?.toString() ?? '');
+    _phoneCtrl = TextEditingController(text: widget.customer['phone']?.toString() ?? '');
+    _cityCtrl = TextEditingController(text: widget.customer['city']?.toString() ?? '');
+    _stateCtrl = TextEditingController(text: widget.customer['state']?.toString() ?? '');
+    _gstinCtrl = TextEditingController(text: widget.customer['gstin']?.toString() ?? '');
+    _iecCtrl = TextEditingController(text: widget.customer['iec_code']?.toString() ?? '');
+  }
+
+  @override
+  void dispose() {
+    _companyCtrl.dispose();
+    _phoneCtrl.dispose();
+    _cityCtrl.dispose();
+    _stateCtrl.dispose();
+    _gstinCtrl.dispose();
+    _iecCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      final cid = widget.customer['id'];
+      final resp = await context.read<ApiClient>().dio.patch(
+        '/customers/$cid',
+        data: {
+          'company_legal_name': _companyCtrl.text.trim(),
+          'phone': _phoneCtrl.text.trim(),
+          'city': _cityCtrl.text.trim(),
+          'state': _stateCtrl.text.trim(),
+          'gstin': _gstinCtrl.text.trim().toUpperCase(),
+          'iec_code': _iecCtrl.text.trim().toUpperCase(),
+        },
+      );
+      widget.onSaved(Map<String, dynamic>.from(resp.data));
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _saving = false);
+      widget.onError(ApiClient.parseError(e).message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 8,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Edit Profile & Business Details',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _companyCtrl,
+              decoration: const InputDecoration(labelText: 'Company Legal Name'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Phone Number'),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _cityCtrl,
+                    decoration: const InputDecoration(labelText: 'City'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _stateCtrl,
+                    decoration: const InputDecoration(labelText: 'State'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _gstinCtrl,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(labelText: 'GSTIN (15 chars)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _iecCtrl,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(labelText: 'DGFT IEC (10 chars)'),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+              child: Text(_saving ? 'Saving...' : 'Save Changes'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

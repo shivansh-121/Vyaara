@@ -40,6 +40,12 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           options.headers['X-Client-Type'] = 'mobile';
+          // Attach an Idempotency-Key on mutating requests to prevent duplicate submissions
+          final method = options.method.toUpperCase();
+          if ((method == 'POST' || method == 'PUT') && !options.headers.containsKey('Idempotency-Key')) {
+            options.headers['Idempotency-Key'] =
+                '${DateTime.now().microsecondsSinceEpoch}-${options.path.hashCode.abs()}';
+          }
           final token = await _secureStorage.read(key: _accessKey);
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';

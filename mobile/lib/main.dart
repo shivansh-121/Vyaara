@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/api_client.dart';
@@ -39,6 +40,34 @@ class VyaaraCustomerApp extends StatelessWidget {
             locale: settings.locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
+            builder: (context, child) {
+              if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+              return ColoredBox(
+                color: const Color(0xFFE5DDD4),
+                child: Center(
+                  child: Container(
+                    width: 402,
+                    height: 874,
+                    margin: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(42),
+                      border: Border.all(color: const Color(0xFF242426), width: 10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF242426).withValues(alpha: 0.25),
+                          blurRadius: 36,
+                          offset: const Offset(0, 14),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: child,
+                    ),
+                  ),
+                ),
+              );
+            },
             home: const _AuthGate(),
           );
         },

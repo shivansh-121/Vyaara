@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/app_settings_provider.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -9,6 +10,7 @@ import '../auth/profile_kyc_screen.dart';
 import '../enquiries/create_enquiry_screen.dart';
 import '../enquiries/enquiries_tab.dart';
 import '../finance/invoices_tab.dart';
+import '../quotations/instant_estimate_screen.dart';
 import '../quotations/quotations_tab.dart';
 import '../shipments/shipments_tab.dart';
 
@@ -45,9 +47,17 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
       appBar: AppBar(
         title: Text(titles[_index], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         actions: [
-          const AppearanceAndLanguageActions(),
           IconButton(
-            icon: const Icon(Icons.business_outlined),
+            icon: Icon(
+              context.watch<AppSettingsProvider>().isDarkEffective(context)
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            tooltip: l.tr('toggleTheme'),
+            onPressed: () => context.read<AppSettingsProvider>().toggleDayNight(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
             tooltip: user?.fullName ?? l.tr('profileKycTitle'),
             onPressed: () {
               Navigator.push(
@@ -58,7 +68,19 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
           ),
         ],
       ),
-      body: tabs[_index],
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(key: ValueKey(_index), child: tabs[_index]),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
@@ -94,12 +116,12 @@ class _OverviewTabState extends State<_OverviewTab> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     final api = context.read<ApiClient>();
     try {
       final results = await Future.wait([
-        api.dio.get('/reports/dashboard'),
-        api.dio.get('/notifications'),
+        api.getCached('/reports/dashboard', forceRefresh: forceRefresh),
+        api.getCached('/notifications', forceRefresh: forceRefresh),
       ]);
       if (!mounted) return;
       setState(() {
@@ -117,11 +139,19 @@ class _OverviewTabState extends State<_OverviewTab> {
   }
 
   Future<void> _markNotificationRead(String id) async {
+    // Optimistic UI update: mark read immediately, revert on error
+    final idx = _notifications.indexWhere((n) => n['id'].toString() == id);
+    if (idx != -1) {
+      setState(() => _notifications[idx] = {..._notifications[idx], 'is_read': true});
+    }
     try {
       await context.read<ApiClient>().dio.post('/notifications/$id/read');
-      await _load();
+      context.read<ApiClient>().invalidateCache('/notifications');
     } catch (e) {
       if (!mounted) return;
+      if (idx != -1) {
+        setState(() => _notifications[idx] = {..._notifications[idx], 'is_read': false});
+      }
       setState(() => _error = ApiClient.parseError(e).message);
     }
   }
@@ -131,80 +161,238 @@ class _OverviewTabState extends State<_OverviewTab> {
     final l = context.l10n;
     final user = context.watch<AuthProvider>().user;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final unreadBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+    final unreadBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF0F9FF);
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(forceRefresh: true),
       child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                SkeletonBox(height: 128, radius: 16),
+                SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(child: SkeletonBox(height: 108, radius: 12)),
+                    SizedBox(width: 10),
+                    Expanded(child: SkeletonBox(height: 108, radius: 12)),
+                  ],
+                ),
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: SkeletonBox(height: 108, radius: 12)),
+                    SizedBox(width: 10),
+                    Expanded(child: SkeletonBox(height: 108, radius: 12)),
+                  ],
+                ),
+                SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(child: SkeletonBox(height: 68, radius: 12)),
+                    SizedBox(width: 8),
+                    Expanded(child: SkeletonBox(height: 68, radius: 12)),
+                    SizedBox(width: 8),
+                    Expanded(child: SkeletonBox(height: 68, radius: 12)),
+                  ],
+                ),
+                SizedBox(height: 20),
+                SkeletonBox(height: 64, radius: 12),
+              ],
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 ErrorBanner(message: _error),
-                Text(
-                  l.trParams('welcomeUser', {'name': user?.fullName ?? l.tr('exporterFallback')}),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                // Warm Espresso-Taupe Hero Card matching the delivery reference palette
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF3B2F24), Color(0xFF241D17)]
+                          : const [Color(0xFF9A7B5C), Color(0xFF6E543C)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF6E543C).withValues(alpha: 0.28),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -8,
+                        top: -8,
+                        child: Icon(
+                          Icons.directions_boat_outlined,
+                          size: 88,
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.route_rounded, size: 13, color: Color(0xFFFFA57E)),
+                                SizedBox(width: 5),
+                                Text(
+                                  'INDIA → UAE SEA EXPORT',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l.trParams('welcomeUser', {'name': user?.fullName ?? l.tr('exporterFallback')}),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l.tr('lanePortalSubtitle'),
+                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.72)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  l.tr('lanePortalSubtitle'),
-                  style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
+                // 2x2 KPI Cards with icon badges
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.65,
+                  childAspectRatio: 1.45,
                   children: [
                     _KpiCard(
                       label: l.tr('kpiEnquiries'),
                       value: '${_stats?['enquiries'] ?? 0}',
+                      icon: Icons.inbox_rounded,
+                      accentColor: const Color(0xFF0EA5E9),
                       onTap: () => widget.onSwitchTab(1),
                     ),
                     _KpiCard(
                       label: l.tr('kpiQuotes'),
                       value: '${_stats?['pending_quotes'] ?? 0}',
+                      icon: Icons.request_quote_rounded,
+                      accentColor: const Color(0xFFF59E0B),
                       onTap: () => widget.onSwitchTab(2),
                     ),
                     _KpiCard(
                       label: l.tr('kpiShipments'),
                       value: '${_stats?['active_shipments'] ?? 0}',
+                      icon: Icons.directions_boat_rounded,
+                      accentColor: const Color(0xFF10B981),
                       onTap: () => widget.onSwitchTab(3),
                     ),
                     _KpiCard(
                       label: l.tr('kpiBalance'),
                       value: '${_stats?['outstanding_balance'] ?? '0.00'}',
+                      icon: Icons.account_balance_wallet_rounded,
+                      accentColor: const Color(0xFF6366F1),
                       onTap: () => widget.onSwitchTab(4),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: () async {
-                    final created = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CreateEnquiryScreen()),
-                    );
-                    if (created == true) _load();
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text(l.tr('submitNewEnquiry')),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
+                const SizedBox(height: 16),
+                // Quick Actions Row
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.add_circle_outline_rounded,
+                        label: 'New Enquiry',
+                        color: const Color(0xFF0EA5E9),
+                        onTap: () async {
+                          final created = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CreateEnquiryScreen()),
+                          );
+                          if (created == true) _load(forceRefresh: true);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.calculate_outlined,
+                        label: 'Estimate',
+                        color: const Color(0xFF8B5CF6),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const InstantEstimateScreen()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _QuickActionTile(
+                        icon: Icons.track_changes_rounded,
+                        label: 'Track Cargo',
+                        color: const Color(0xFF10B981),
+                        onTap: () => widget.onSwitchTab(3),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
-                Text(l.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    const Icon(Icons.notifications_outlined, size: 18),
+                    const SizedBox(width: 6),
+                    Text(l.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    const Spacer(),
+                    if (_notifications.isNotEmpty)
+                      Text(
+                        '${_notifications.where((n) => n['is_read'] != true).length} unread',
+                        style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 if (_notifications.isEmpty)
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Text(
-                        l.tr('noNotifications'),
-                        style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
+                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle_outline, size: 20, color: AppTheme.mutedTextColor(context)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'You\'re all caught up! No new notifications.',
+                              style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -216,6 +404,11 @@ class _OverviewTabState extends State<_OverviewTab> {
                     child: ListTile(
                       dense: true,
                       onTap: isRead ? null : () => _markNotificationRead(n['id'].toString()),
+                      leading: Icon(
+                        isRead ? Icons.notifications_none : Icons.notifications_active,
+                        size: 18,
+                        color: isRead ? AppTheme.mutedTextColor(context) : const Color(0xFF0EA5E9),
+                      ),
                       title: Row(
                         children: [
                           Expanded(
@@ -243,8 +436,16 @@ class _OverviewTabState extends State<_OverviewTab> {
 class _KpiCard extends StatelessWidget {
   final String label;
   final String value;
+  final IconData icon;
+  final Color accentColor;
   final VoidCallback onTap;
-  const _KpiCard({required this.label, required this.value, required this.onTap});
+  const _KpiCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accentColor,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -253,14 +454,71 @@ class _KpiCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context))),
-              const SizedBox(height: 6),
-              Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 18, color: accentColor),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          child: Column(
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
