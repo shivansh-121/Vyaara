@@ -264,11 +264,6 @@ class _OverviewTabState extends State<_OverviewTab> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l.tr('lanePortalSubtitle'),
-                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.72)),
-                          ),
                         ],
                       ),
                     ],
