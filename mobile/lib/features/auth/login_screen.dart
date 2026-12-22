@@ -30,12 +30,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _showSocialComingSoon(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$provider sign-in is coming soon. Please use email for now.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -201,35 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        const Divider(height: 22),
-                        Text(
-                          'Sign up with',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _SocialCircleButton(
-                              onTap: () => _showSocialComingSoon('Apple'),
-                              child: Icon(Icons.apple, size: 24, color: isDark ? Colors.white : Colors.black),
-                            ),
-                            const SizedBox(width: 16),
-                            _SocialCircleButton(
-                              onTap: () => _showSocialComingSoon('Google'),
-                              child: const CustomPaint(
-                                size: Size(22, 22),
-                                painter: _GoogleLogoPainter(),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            _SocialCircleButton(
-                              onTap: () => _showSocialComingSoon('Facebook'),
-                              child: const Icon(Icons.facebook_rounded, size: 24, color: Color(0xFF1877F2)),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
@@ -241,73 +206,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-}
-
-class _SocialCircleButton extends StatelessWidget {
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _SocialCircleButton({
-    required this.child,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: isDark ? const Color(0xFF2B2521) : Colors.white,
-      shape: CircleBorder(
-        side: BorderSide(color: isDark ? const Color(0xFF3A322C) : const Color(0xFFE5DDD4)),
-      ),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(child: child),
-        ),
-      ),
-    );
-  }
-}
-
-/// Crisp 4-color official Google "G" mark.
-class _GoogleLogoPainter extends CustomPainter {
-  const _GoogleLogoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.21;
-    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-
-    // Red top arc
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, -2.55, 1.85, false, paint);
-    // Yellow left arc
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.35, 1.38, false, paint);
-    // Green bottom arc
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.72, 1.66, false, paint);
-    // Blue right arc + crossbar
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.05, 0.80, false, paint);
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke
-      ..style = PaintingStyle.stroke;
-    final cy = size.height / 2;
-    canvas.drawLine(Offset(size.width * 0.50, cy), Offset(size.width - stroke * 0.15, cy), barPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _EmailSignInSheet extends StatefulWidget {
