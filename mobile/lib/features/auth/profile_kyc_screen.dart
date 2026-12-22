@@ -260,32 +260,63 @@ class _ProfileKycScreenState extends State<ProfileKycScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(l.tr('uploadKycDoc'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 10),
-                        DropdownButtonFormField<String>(
-                          initialValue: _selectedDocType,
-                          items: ['IEC_CERT', 'GST_CERT', 'PAN_CARD', 'AD_CODE_LETTER', 'KYC_FORM']
-                              .map((code) => DropdownMenuItem(value: code, child: Text(l.docTypeLabel(code))))
-                              .toList(),
-                          onChanged: (v) => setState(() => _selectedDocType = v ?? 'IEC_CERT'),
+                        const Text(
+                          'Uploaded Documents',
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                         ),
                         const SizedBox(height: 10),
-                        FilledButton.icon(
-                          onPressed: _uploadKyc,
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(l.tr('selectUploadPdfImg')),
-                        ),
+                        if ((_customer?['kyc_documents'] as List? ?? []).isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              'No documents uploaded yet.',
+                              style: TextStyle(fontSize: 12, color: AppTheme.mutedTextColor(context)),
+                            ),
+                          )
+                        else
+                          ...((_customer?['kyc_documents'] as List? ?? []).map(
+                            (d) => ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.description_outlined, size: 20, color: AppTheme.warmTaupe),
+                              title: Text(
+                                '${d['doc_type']} — ${d['file_name']}',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: StatusPill(value: d['verification_status'] ?? 'PENDING'),
+                            ),
+                          )),
                         const SizedBox(height: 12),
-                        ...((_customer?['kyc_documents'] as List? ?? []).map(
-                          (d) => ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('${d['doc_type']} — ${d['file_name']}', style: const TextStyle(fontSize: 13)),
-                            trailing: StatusPill(value: d['verification_status'] ?? 'PENDING'),
-                          ),
-                        )),
+                        FilledButton.icon(
+                          onPressed: _customer == null
+                              ? null
+                              : () async {
+                                  final uploaded = await showModalBottomSheet<bool>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    showDragHandle: true,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                                    ),
+                                    builder: (_) => _UploadKycSheet(
+                                      customerId: _customer!['id'].toString(),
+                                      initialDocType: _selectedDocType,
+                                      onError: (msg) {
+                                        if (mounted) setState(() => _error = msg);
+                                      },
+                                    ),
+                                  );
+                                  if (uploaded == true) {
+                                    await _loadCustomer();
+                                  }
+                                },
+                          icon: const Icon(Icons.upload_file),
+                          label: const Text('Upload Document'),
+                          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13)),
+                        ),
                       ],
                     ),
                   ),
@@ -441,6 +472,105 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UploadKycSheet extends StatefulWidget {
+  final String customerId;
+  final String initialDocType;
+  final ValueChanged<String> onError;
+
+  const _UploadKycSheet({
+    required this.customerId,
+    required this.initialDocType,
+    required this.onError,
+  });
+
+  @override
+  State<_UploadKycSheet> createState() => _UploadKycSheetState();
+}
+
+class _UploadKycSheetState extends State<_UploadKycSheet> {
+  late String _docType;
+  bool _uploading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _docType = widget.initialDocType;
+  }
+
+  Future<void> _pickAndUpload() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return;
+    final file = picked.files.first;
+    final MultipartFile multipart;
+    if (file.bytes != null) {
+      multipart = MultipartFile.fromBytes(file.bytes!, filename: file.name);
+    } else if (file.path != null) {
+      multipart = await MultipartFile.fromFile(file.path!, filename: file.name);
+    } else {
+      return;
+    }
+
+    setState(() => _uploading = true);
+    try {
+      final formData = FormData.fromMap({
+        'doc_type': _docType,
+        'file': multipart,
+      });
+      await context.read<ApiClient>().dio.post(
+        '/customers/${widget.customerId}/kyc-documents',
+        data: formData,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _uploading = false);
+      widget.onError(ApiClient.parseError(e).message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 8,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Upload Document',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            initialValue: _docType,
+            decoration: const InputDecoration(labelText: 'Document Type'),
+            items: ['IEC_CERT', 'GST_CERT', 'PAN_CARD', 'AD_CODE_LETTER', 'KYC_FORM']
+                .map((code) => DropdownMenuItem(value: code, child: Text(l.docTypeLabel(code))))
+                .toList(),
+            onChanged: (v) => setState(() => _docType = v ?? 'IEC_CERT'),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _uploading ? null : _pickAndUpload,
+            icon: const Icon(Icons.upload_file),
+            label: Text(_uploading ? 'Uploading...' : 'Select PDF / Image & Upload'),
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+          ),
+        ],
       ),
     );
   }
