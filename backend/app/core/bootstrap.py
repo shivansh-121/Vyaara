@@ -314,19 +314,19 @@ def bootstrap_system_data(db: Session) -> None:
     from app.models.master import Port
 
     default_ports = [
-        ("INHZR", "Hazira Port (Adani Hazira)", "Surat", "IN", True, False),
-        ("INNSA", "Nhava Sheva (JNPT)", "Navi Mumbai", "IN", True, False),
-        ("INMUN", "Mundra Port", "Mundra", "IN", True, False),
-        ("INMAA", "Chennai Port", "Chennai", "IN", True, False),
-        ("INCCU", "Kolkata Port (SMP)", "Kolkata", "IN", True, False),
-        ("INCOK", "Cochin Port", "Kochi", "IN", True, False),
-        ("AEJEA", "Jebel Ali Port", "Dubai", "AE", False, True),
-        ("AEAUH", "Khalifa Port", "Abu Dhabi", "AE", False, True),
-        ("AESHJ", "Port Khalid", "Sharjah", "AE", False, True),
-        ("AEDXB", "Port Rashid", "Dubai", "AE", False, True),
+        ("INHZR", "Hazira Port (Adani Hazira)", "Surat", "IN"),
+        ("INNSA", "Nhava Sheva (JNPT)", "Navi Mumbai", "IN"),
+        ("INMUN", "Mundra Port", "Mundra", "IN"),
+        ("INMAA", "Chennai Port", "Chennai", "IN"),
+        ("INCCU", "Kolkata Port (SMP)", "Kolkata", "IN"),
+        ("INCOK", "Cochin Port", "Kochi", "IN"),
+        ("AEJEA", "Jebel Ali Port", "Dubai", "AE"),
+        ("AEAUH", "Khalifa Port", "Abu Dhabi", "AE"),
+        ("AESHJ", "Port Khalid", "Sharjah", "AE"),
+        ("AEDXB", "Port Rashid", "Dubai", "AE"),
     ]
     existing_codes = {p.unlocode for p in db.scalars(select(Port)).all()}
-    for unlocode, name, city, country_code, is_pol, is_pod in default_ports:
+    for unlocode, name, city, country_code in default_ports:
         if unlocode not in existing_codes:
             db.add(
                 Port(
@@ -334,8 +334,7 @@ def bootstrap_system_data(db: Session) -> None:
                     name=name,
                     city=city,
                     country_code=country_code,
-                    is_pol=is_pol,
-                    is_pod=is_pod,
+                    port_type="SEA",
                     is_active=True,
                 )
             )
