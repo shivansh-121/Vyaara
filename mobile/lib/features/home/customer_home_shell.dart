@@ -282,7 +282,7 @@ class _OverviewTabState extends State<_OverviewTab> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.45,
+                  childAspectRatio: 1.22,
                   children: [
                     _KpiCard(
                       label: l.tr('kpiEnquiries'),
@@ -446,24 +446,25 @@ class _KpiCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, size: 18, color: accentColor),
+                child: Icon(icon, size: 17, color: accentColor),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
+                  Text(value, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 1),
                   Text(
                     label,
                     style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
