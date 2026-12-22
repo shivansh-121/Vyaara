@@ -466,10 +466,18 @@ class InstantEstimateRequest(BaseModel):
     currency_code: str = Field(default="USD", min_length=3, max_length=3)
 
 
+class EstimateLineItem(BaseModel):
+    label: str
+    amount: Decimal
+    currency_code: str
+
+
 class InstantEstimateOut(BaseModel):
     currency_code: str
     estimated_total: Decimal
     charge_count: int
+    breakdown: list[EstimateLineItem] = []
+    sources: list[str] = []
     note: str
 
 
@@ -507,8 +515,12 @@ def instant_estimate(
     target_ccy = payload.currency_code.upper()
     total = Decimal("0.00")
     count = 0
+    breakdown: list[EstimateLineItem] = []
+    used_fx = False
     for comp in card.components:
         rate_ccy = (comp.currency_code or card.currency_code or "USD").upper()
+        if rate_ccy != target_ccy:
+            used_fx = True
         fx = resolve_fx_rate(
             db,
             from_currency=rate_ccy,
@@ -524,7 +536,9 @@ def instant_estimate(
         if comp.min_amount is not None and amount < Decimal(comp.min_amount):
             amount = Decimal(comp.min_amount)
         tax_mult = Decimal("1") + (Decimal(comp.tax_rate_percent or 0) / Decimal("100"))
+        line_total = (amount * fx * tax_mult * Decimal("1.10")).quantize(Decimal("0.01"))
         total += (amount * fx * tax_mult)
+        breakdown.append(EstimateLineItem(label=comp.charge_name, amount=line_total, currency_code=target_ccy))
         count += 1
 
     if count == 0:
@@ -535,9 +549,14 @@ def instant_estimate(
 
     # Apply standard estimated commercial buffer without revealing internal cost structure
     estimated = (total * Decimal("1.10")).quantize(Decimal("0.01"))
+    sources = [f"Published lane tariff valid through {card.valid_to.isoformat()}"]
+    if used_fx:
+        sources.append("Live market FX rates via open.er-api.com (refreshed every 5 min)")
     return InstantEstimateOut(
         currency_code=target_ccy,
         estimated_total=estimated,
         charge_count=count,
-        note="Indicative estimate only (includes estimated taxes & standard margin). Submit an enquiry for a binding commercial quotation.",
+        breakdown=breakdown,
+        sources=sources,
+        note="Tentative AI estimate only — not a binding offer. Never finalize business solely on this figure; submit an enquiry for a verified quotation.",
     )

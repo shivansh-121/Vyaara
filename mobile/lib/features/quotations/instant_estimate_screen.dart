@@ -25,6 +25,23 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
   String? _error;
   Map<String, dynamic>? _result;
 
+  static const _currencies = [
+    'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
+    'JPY', 'CNY', 'HKD', 'SGD', 'KRW', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK',
+    'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'THB', 'MYR', 'IDR', 'PHP',
+  ];
+
+  String _formatAmount(dynamic raw) {
+    final value = double.tryParse(raw?.toString() ?? '') ?? 0;
+    final fixed = value.toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final intPart = parts[0].replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
+    return '$intPart.${parts[1]}';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -87,10 +104,28 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final breakdown = (_result?['breakdown'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final sources = (_result?['sources'] as List? ?? [])
+        .map((e) => e.toString())
+        .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('AI Instant Quotations')),
       body: _loadingPorts
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                SkeletonBox(height: 54, radius: 12),
+                SizedBox(height: 14),
+                SkeletonBox(height: 54, radius: 12),
+                SizedBox(height: 14),
+                SkeletonBox(height: 54, radius: 12),
+                SizedBox(height: 18),
+                SkeletonBox(height: 48, radius: 14),
+              ],
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Card(
@@ -101,19 +136,33 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                     children: [
                       ErrorBanner(message: _error),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _polId,
                         decoration: const InputDecoration(labelText: 'Origin Port (POL) *'),
                         items: _ports
-                            .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} (${p.unlocode})')))
+                            .map((p) => DropdownMenuItem(
+                                  value: p.id,
+                                  child: Text(
+                                    '${p.name} (${p.unlocode})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ))
                             .toList(),
                         onChanged: (v) => setState(() => _polId = v),
                       ),
                       const SizedBox(height: 14),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _podId,
                         decoration: const InputDecoration(labelText: 'Destination Port (POD) *'),
                         items: _ports
-                            .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} (${p.unlocode})')))
+                            .map((p) => DropdownMenuItem(
+                                  value: p.id,
+                                  child: Text(
+                                    '${p.name} (${p.unlocode})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ))
                             .toList(),
                         onChanged: (v) => setState(() => _podId = v),
                       ),
@@ -122,6 +171,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _shipmentType,
                               decoration: const InputDecoration(labelText: 'Mode'),
                               items: const [
@@ -134,13 +184,10 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: _currency,
                               decoration: const InputDecoration(labelText: 'Currency'),
-                              items: const [
-                                'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
-                                'JPY', 'CNY', 'HKD', 'SGD', 'KRW', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK',
-                                'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'THB', 'MYR', 'IDR', 'PHP',
-                              ]
+                              items: _currencies
                                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                                   .toList(),
                               onChanged: (v) => setState(() => _currency = v ?? 'USD'),
@@ -154,6 +201,7 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                           if (_shipmentType == 'FCL') ...[
                             Expanded(
                               child: DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 initialValue: _containerType,
                                 decoration: const InputDecoration(labelText: 'Container'),
                                 items: const ['20GP', '40GP', '40HC', '20RF', '40RF']
@@ -179,37 +227,124 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                       FilledButton(
                         onPressed: _calculating ? null : _calculate,
                         style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                        child: Text(_calculating ? 'Calculating...' : 'Get Instant Estimate'),
+                        child: _calculating
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text('Get Instant Estimate'),
                       ),
-                      if (_result != null) ...[
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.brandBadgeColor(context)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Tentative Estimate',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accentOrange),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${_result!['currency_code']} ${_result!['estimated_total']}',
-                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Tentative AI estimate only — not a binding offer. Never finalize business solely on this figure; submit an enquiry for a verified quotation.',
-                                style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        child: _calculating
+                            ? const Padding(
+                                padding: EdgeInsets.only(top: 18),
+                                child: Column(
+                                  children: [
+                                    SkeletonBox(height: 92, radius: 14),
+                                    SizedBox(height: 10),
+                                    SkeletonBox(height: 60, radius: 12),
+                                  ],
+                                ),
+                              )
+                            : _result == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 20),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: AppTheme.accentOrange.withValues(alpha: 0.55)),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Tentative Estimate',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppTheme.accentOrange,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          TabularNumberText(
+                                            '${_result!['currency_code']} ${_formatAmount(_result!['estimated_total'])}',
+                                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                                          ),
+                                          if (breakdown.isNotEmpty) ...[
+                                            const Divider(height: 22),
+                                            const Text(
+                                              'Cost Breakdown',
+                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            ...breakdown.map(
+                                              (item) => Padding(
+                                                padding: const EdgeInsets.symmetric(vertical: 3),
+                                                child: Row(
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        item['label']?.toString() ?? '',
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: AppTheme.mutedTextColor(context),
+                                                        ),
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    TabularNumberText(
+                                                      '${item['currency_code']} ${_formatAmount(item['amount'])}',
+                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          if (sources.isNotEmpty) ...[
+                                            const Divider(height: 20),
+                                            const Text(
+                                              'Sources & Citations',
+                                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            ...sources.map(
+                                              (s) => Padding(
+                                                padding: const EdgeInsets.only(bottom: 2),
+                                                child: Row(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Icon(Icons.verified_outlined, size: 12, color: AppTheme.mutedTextColor(context)),
+                                                    const SizedBox(width: 5),
+                                                    Expanded(
+                                                      child: Text(
+                                                        s,
+                                                        style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            _result!['note']?.toString() ??
+                                                'Tentative AI estimate only — not a binding offer.',
+                                            style: TextStyle(fontSize: 11, color: AppTheme.mutedTextColor(context)),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                      ),
                     ],
                   ),
                 ),
