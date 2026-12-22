@@ -73,15 +73,15 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
         index: _index,
         children: _tabs,
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _SlidingBottomNavBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: l.tr('navHome')),
-          NavigationDestination(icon: const Icon(Icons.inbox_outlined), label: l.tr('navEnquiries')),
-          NavigationDestination(icon: const Icon(Icons.request_quote_outlined), label: l.tr('navQuotes')),
-          NavigationDestination(icon: const Icon(Icons.directions_boat_outlined), label: l.tr('navShipments')),
-          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: l.tr('navInvoices')),
+        onSelected: (i) => setState(() => _index = i),
+        items: [
+          (icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard_rounded, label: l.tr('navHome')),
+          (icon: Icons.inbox_outlined, activeIcon: Icons.inbox_rounded, label: l.tr('navEnquiries')),
+          (icon: Icons.request_quote_outlined, activeIcon: Icons.request_quote_rounded, label: l.tr('navQuotes')),
+          (icon: Icons.directions_boat_outlined, activeIcon: Icons.directions_boat_rounded, label: l.tr('navShipments')),
+          (icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded, label: l.tr('navInvoices')),
         ],
       ),
     );
@@ -508,6 +508,112 @@ class _QuickActionTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SlidingBottomNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<({IconData icon, IconData activeIcon, String label})> items;
+
+  const _SlidingBottomNavBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppTheme.nightSurface : Colors.white;
+    final pillColor = isDark ? AppTheme.accentOrange.withValues(alpha: 0.22) : const Color(0xFFF3E9DF);
+    final activeColor = isDark ? AppTheme.accentOrange : AppTheme.slate900;
+    final inactiveColor = AppTheme.mutedTextColor(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : const Color(0xFF6E543C)).withValues(alpha: isDark ? 0.35 : 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final itemWidth = constraints.maxWidth / items.length;
+              const pillWidth = 58.0;
+              const pillHeight = 32.0;
+              final pillLeft = (itemWidth * selectedIndex) + (itemWidth - pillWidth) / 2;
+
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    left: pillLeft,
+                    top: 8,
+                    child: Container(
+                      width: pillWidth,
+                      height: pillHeight,
+                      decoration: BoxDecoration(
+                        color: pillColor,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: List.generate(items.length, (i) {
+                      final item = items[i];
+                      final active = i == selectedIndex;
+                      return Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSelected(i),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(height: 2),
+                              SizedBox(
+                                height: pillHeight,
+                                child: Center(
+                                  child: Icon(
+                                    active ? item.activeIcon : item.icon,
+                                    size: 22,
+                                    color: active ? activeColor : inactiveColor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                                  color: active ? activeColor : inactiveColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
