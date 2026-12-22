@@ -136,7 +136,11 @@ class _InstantEstimateScreenState extends State<InstantEstimateScreen> {
                             child: DropdownButtonFormField<String>(
                               initialValue: _currency,
                               decoration: const InputDecoration(labelText: 'Currency'),
-                              items: const ['USD', 'INR', 'AED']
+                              items: const [
+                                'USD', 'EUR', 'GBP', 'INR', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
+                                'JPY', 'CNY', 'HKD', 'SGD', 'KRW', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK',
+                                'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'THB', 'MYR', 'IDR', 'PHP',
+                              ]
                                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                                   .toList(),
                               onChanged: (v) => setState(() => _currency = v ?? 'USD'),

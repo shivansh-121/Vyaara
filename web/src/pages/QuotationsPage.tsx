@@ -136,9 +136,13 @@ export const QuotationsPage: React.FC = () => {
               {ports.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.unlocode})</option>)}
             </select>
             <select className="erp-input" value={quoteCurrency} onChange={(e) => setQuoteCurrency(e.target.value)}>
-              <option value="INR">INR</option>
-              <option value="USD">USD</option>
-              <option value="AED">AED</option>
+              {[
+                "USD", "EUR", "GBP", "INR", "AED", "SAR", "QAR", "KWD", "OMR", "BHD",
+                "JPY", "CNY", "HKD", "SGD", "KRW", "AUD", "NZD", "CAD", "CHF", "SEK",
+                "NOK", "DKK", "ZAR", "BRL", "MXN", "TRY", "THB", "MYR", "IDR", "PHP",
+              ].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
             </select>
             <input className="erp-input" placeholder="Markup %" value={markupPercent} onChange={(e) => setMarkupPercent(e.target.value)} />
             <input className="erp-input" type="date" title="Valid Until" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
