@@ -14,7 +14,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-_CACHE_TTL_SECONDS = 3600  # 1 hour
+_CACHE_TTL_SECONDS = 300  # 5 minutes for near real-time international trade rates
 _cache: dict[str, tuple[float, dict[str, Decimal]]] = {}
 
 
