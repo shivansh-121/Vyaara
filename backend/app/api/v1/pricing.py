@@ -506,6 +506,23 @@ def instant_estimate(
             or_(RateCard.container_type == payload.container_type, RateCard.container_type.is_(None))
         )
     card = db.scalar(stmt.order_by(RateCard.created_at.desc()))
+    lcl_from_fcl = False
+    if card is None and payload.shipment_type == "LCL":
+        # Proportional tentative fallback: estimate LCL CBM share from active FCL 20GP rate card (28 CBM/20GP)
+        fcl_stmt = (
+            select(RateCard)
+            .options(selectinload(RateCard.components))
+            .where(
+                RateCard.is_active.is_(True),
+                RateCard.origin_port_id == payload.origin_port_id,
+                RateCard.destination_port_id == payload.destination_port_id,
+                RateCard.shipment_type == "FCL",
+                RateCard.valid_from <= today,
+                RateCard.valid_to >= today,
+            )
+        )
+        card = db.scalar(fcl_stmt.order_by(RateCard.created_at.desc()))
+        lcl_from_fcl = card is not None
     if card is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -531,7 +548,11 @@ def instant_estimate(
         if fx is None:
             continue
         basis = (comp.calc_basis or "").upper()
-        qty = payload.quantity if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
+        if lcl_from_fcl:
+            billable_cbm = max(payload.quantity, Decimal("1"))
+            qty = (billable_cbm / Decimal("28")) if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
+        else:
+            qty = payload.quantity if ("CONTAINER" in basis or "CBM" in basis or "WEIGHT" in basis) else Decimal("1")
         amount = Decimal(comp.unit_rate) * qty
         if comp.min_amount is not None and amount < Decimal(comp.min_amount):
             amount = Decimal(comp.min_amount)
@@ -550,6 +571,8 @@ def instant_estimate(
     # Apply standard estimated commercial buffer without revealing internal cost structure
     estimated = (total * Decimal("1.10")).quantize(Decimal("0.01"))
     sources = [f"Published lane tariff valid through {card.valid_to.isoformat()}"]
+    if lcl_from_fcl:
+        sources.append("LCL derived proportionally from FCL 20GP tariff (28 CBM capacity baseline)")
     if used_fx:
         sources.append("Live market FX rates via open.er-api.com (refreshed every 5 min)")
     return InstantEstimateOut(
